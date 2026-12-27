@@ -5,6 +5,7 @@ NEWS_FEED = (
     "?hl=en-IN&gl=IN&ceid=IN:en"
 )
 
+
 def get_news(limit=8):
     feed = feedparser.parse(NEWS_FEED)
 
@@ -26,20 +27,10 @@ def get_news(limit=8):
             "title": title,
             "link": entry.get("link", ""),
             "published": entry.get("published", ""),
+            "summary": entry.get("summary", ""),
         })
 
         if len(articles) >= limit:
             break
 
     return articles
-
-
-if __name__ == "__main__":
-    news = get_news()
-
-    print(f"\nDailyBrief: Found {len(news)} news articles\n")
-
-    for number, article in enumerate(news, 1):
-        print(f"{number}. {article['title']}")
-        print(f"   Published: {article['published']}")
-        print(f"   Link: {article['link']}\n")
