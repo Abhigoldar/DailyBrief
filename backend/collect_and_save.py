@@ -1,9 +1,10 @@
-from datetime import date
 import os
+import textwrap
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from supabase import create_client
 from news import get_news
-from digest import group_articles
 from ai_summarizer import summarize_articles
 
 url = os.getenv("SUPABASE_URL")
@@ -14,44 +15,37 @@ if not url or not key:
 
 db = create_client(url, key)
 
-print("Collecting news...")
-articles = get_news(limit=8)
-
+articles = get_news(per_feed=4)
 if not articles:
     raise SystemExit("No news articles found.")
 
-print("Generating AI summaries with Gemini...")
-
-summaries = summarize_articles(articles)
-
-for article, summary in zip(articles, summaries):
+for article, summary in zip(articles, summarize_articles(articles)):
     article["ai_summary"] = summary
 
-sections = group_articles(articles)
+sections = [
+    {"name": name, "items": [a for a in articles if a["category"] == name]}
+    for name in ("India", "World")
+]
+
+today = datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()
+
+lines = ["DAILYBRIEF", today]
+for section in sections:
+    lines += ["", section["name"].upper()]
+    for item in section["items"]:
+        for text in (item["title"], item["ai_summary"]):
+            lines += textwrap.wrap(text, width=30)
+        lines.append("")
 
 report = {
     "title": "DailyBrief",
-    "summary": "Your daily AI-powered news digest.",
-    "sections": sections
+    "sections": sections,
+    "print_text": "\n".join(lines),
 }
 
 db.table("daily_reports").upsert(
-    {
-        "report_date": date.today().isoformat(),
-        "report_content": report
-    },
-    on_conflict="report_date"
+    {"report_date": today, "report_content": report},
+    on_conflict="report_date",
 ).execute()
 
-total = sum(len(section["items"]) for section in sections)
-
-print(f"Successfully processed {total} articles.")
-
-for section in sections:
-    print(f"\n{section['name']}:")
-
-    for item in section["items"]:
-        print("-", item["title"])
-        print("  AI Summary:", item.get("ai_summary", ""))
-
-print("\nDailyBrief AI report saved to Supabase.")
+print(report["print_text"])
