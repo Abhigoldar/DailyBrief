@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 
 from supabase import create_client
 from news import get_news
+from emails import get_unread
 from ai_summarizer import summarize_articles
 
 url = os.getenv("SUPABASE_URL")
@@ -37,6 +38,10 @@ for section in sections:
             lines += textwrap.wrap(text, width=30)
         lines.append("")
 
+lines += ["EMAIL"]
+for text in get_unread():
+    lines += textwrap.wrap(text, width=30)
+
 report = {
     "title": "DailyBrief",
     "sections": sections,
@@ -48,4 +53,4 @@ db.table("daily_reports").upsert(
     on_conflict="report_date",
 ).execute()
 
-print(report["print_text"])
+print("Report saved.")
