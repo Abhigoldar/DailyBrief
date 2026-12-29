@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 
 from supabase import create_client
 from news import get_news
+from slack import get_slack
 from emails import get_unread
 from ai_summarizer import summarize_articles
 
@@ -40,6 +41,10 @@ for section in sections:
 
 lines += ["EMAIL"]
 for text in get_unread():
+    lines += textwrap.wrap(text, width=30)
+
+lines += ["", "SLACK"]
+for text in get_slack():
     lines += textwrap.wrap(text, width=30)
 
 report = {
