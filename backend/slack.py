@@ -39,12 +39,18 @@ def get_slack(limit=5):
         newest = sorted(found.values(), key=lambda m: float(m["ts"]), reverse=True)
         items = []
 
-        for match in newest[:limit]:
+        for match in newest:
+            if match.get("username") in ("slack", "slackbot"):
+                continue
             channel = match.get("channel", {})
             place = "DM" if channel.get("is_im") else "#" + channel.get("name", "?")
             text = re.sub(r"<@[^>]+>", "@someone", match.get("text", ""))
-            text = " ".join(text.split())[:100]
+            text = re.sub(r"<https?:[^>|]*\|([^>]*)>", r"\1", text)
+            text = re.sub(r"<?https?:\S+", "[link]", text)
+            text = " ".join(text.split())[:100] or "(attachment)"
             items.append(f"- {match.get('username', '?')} ({place}): {text}")
+            if len(items) == limit:
+                break
 
         return items or ["No new messages."]
     except (OSError, ValueError, KeyError) as error:

@@ -15,7 +15,7 @@ def get_unread(limit=5):
         with imaplib.IMAP4_SSL("imap.gmail.com", timeout=30) as mail:
             mail.login(address, password)
             mail.select("INBOX", readonly=True)
-            _, data = mail.search(None, "X-GM-RAW", '"is:unread category:primary newer_than:1d"')
+            _, data = mail.search(None, "X-GM-RAW", '"is:unread category:primary -from:alibaba -subject:verification -subject:OTP newer_than:1d"')
             ids = data[0].split()
             items = [f"Unread: {len(ids)}"]
 
