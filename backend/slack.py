@@ -39,10 +39,16 @@ def get_slack(limit=5):
         newest = sorted(found.values(), key=lambda m: float(m["ts"]), reverse=True)
         items = []
 
+        seen = set()
+
         for match in newest:
             if match.get("username") in ("slack", "slackbot"):
                 continue
             channel = match.get("channel", {})
+            key = (match.get("username"), channel.get("name"))
+            if key in seen:
+                continue
+            seen.add(key)
             place = "DM" if channel.get("is_im") else "#" + channel.get("name", "?")
             text = re.sub(r"<@[^>]+>", "@someone", match.get("text", ""))
             text = re.sub(r"<https?:[^>|]*\|([^>]*)>", r"\1", text)
