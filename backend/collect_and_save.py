@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 
 from supabase import create_client
 from news import get_news
+from weather import get_weather
 from slack import get_slack
 from emails import get_unread
 from ai_summarizer import summarize_articles
@@ -31,7 +32,7 @@ sections = [
 
 today = datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()
 
-lines = ["DAILYBRIEF", today]
+lines = ["DAILYBRIEF", today, ""] + get_weather()
 for section in sections:
     lines += ["", section["name"].upper()]
     for item in section["items"]:
